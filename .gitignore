@@ -1,0 +1,6 @@
+model/games/
+model/history/
+model/*.csv
+model/*.pkl
+model/*.json
+__pycache__/

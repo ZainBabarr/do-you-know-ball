@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Do You Know Ball?</title>
+<meta name="description" content="A new NBA matchup every day, from any era. Five plays freeze before the decision. Pick the best one and see who tops the leaderboard.">
+<meta name="claude:search" content="A daily basketball IQ game. Each day matches two NBA teams from any era. Five plays with real player movement run from above and freeze, and you choose to shoot, drive or pass, plus one inbounds play and one on defense. A trained model picks the best play from who is shooting, and the day's scores are ranked on a leaderboard. You can also pick any two teams since 1979-80. Dark page, hardwood half court, dots in team colours. Like Wordle for basketball.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23ff7a1a'/%3E%3Cpath d='M1 16h30M16 1v30M5 5a16 16 0 0 1 0 22M27 5a16 16 0 0 0 0 22' stroke='%231b1b1b' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css?v=4"></head><body>
+<header id="top"><div>
+  <button id="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#ff7a1a"/><path d="M1 16h30M16 1v30M5 5a16 16 0 0 1 0 22M27 5a16 16 0 0 0 0 22" stroke="#1b1b1b" stroke-width="2" fill="none"/></svg><span>Do You Know Ball?</span></button>
+  <nav aria-label="Sections"><a href="#" id="home" hidden>Home</a><a href="#leaderboard" id="lb" hidden>Leaderboard</a><a href="#how" id="hw">How it works</a></nav>
+  
+</div></header>
+<main>
+  <section id="floor" aria-label="Half court">
+    <div id="stage"><div id="hud" hidden>
+      <div class="team" id="tO"><b></b><strong></strong></div>
+      <div class="team" id="tD"><strong></strong><b></b></div>
+      <div class="when"><strong id="clock"></strong><span id="qtr"></span></div>
+      <div class="shot"><strong id="sc"></strong><span>Shot clock</span></div>
+    </div>
+    <svg id="court" viewBox="-3 -3.5 56 48.5" role="group" aria-label="Players on the court">
+      <defs><pattern id="wood" width="3" height="16" patternUnits="userSpaceOnUse"><rect width="3" height="16" fill="#dcae7c"/><rect width="1.5" height="16" fill="#d8a874"/><path d="M0 5h1.5M1.5 12H3" stroke="#c99a66" stroke-width=".08"/><path d="M0 0v16M1.5 0v16" stroke="#cd9e6a" stroke-width=".07"/></pattern></defs>
+      <rect x="-3" y="-3.5" width="56" height="49" fill="#8f5f38"/><rect width="50" height="45" fill="url(#wood)"/>
+      <rect x="17" y="0" width="16" height="19" fill="#b98350"/>
+      <g fill="none" stroke="#fff" stroke-width=".28">
+        <path d="M0 45V0H50V45"/><rect x="17" y="0" width="16" height="19"/><circle cx="25" cy="19" r="6"/>
+        <path d="M3 0V14.2A23.75 23.75 0 0 0 47 14.2V0"/><path d="M21 4V5.25a4 4 0 0 0 8 0V4"/><path d="M22 4H28" stroke-width=".4"/>
+      </g>
+      <circle cx="25" cy="5.25" r=".8" fill="none" stroke="#e2520a" stroke-width=".35"/>
+      <g id="lines"></g><g id="men"></g>
+      <g id="ball"><ellipse id="shade" rx=".7" ry=".45" fill="#0005"/><circle id="rock" r=".72" fill="#ff7a1a" stroke="#5e2400" stroke-width=".16"/></g>
+    </svg></div>
+  </section>
+  <section id="panel" aria-live="polite"><h1>Do You Know Ball?</h1></section>
+</main>
+<div id="more">
+  <section id="leaderboard" hidden><h2>Today's leaderboard</h2><div class="board" data-board></div></section>
+  <section id="how"><h2>How it works</h2>
+    <ol class="steps">
+      <li><b>Watch</b><p>Two random teams from any era. The ones with the ball have a white outline.</p></li>
+      <li><b>Decide</b><p>The play freezes. You get 15 seconds to pick. Each day has an inbounds play and a defensive one. No replays.</p></li>
+      <li><b>Score</b><p>Up to 100 a play, five plays a day. They get harder as you go. The faster player wins a tie.</p></li>
+    </ol>
+    <h3>Who decides the best play?</h3>
+    <div class="split"><div>
+      <p>An AI trained on real NBA games. It looks at who's open, how well they shoot and where the defense is, then picks the option worth the most points.</p>
+      <p>You're graded on the decision, not on whether the shot goes in. The ending you watch is simulated from the AI's odds.</p>
+    </div><div>
+      <p>In real games it had never seen, teams scored more when the player made its best play:</p>
+      <div class="vs big"><div class="me"><span>Best play</span><u><i style="width:87%"></i></u><em>1.16</em></div><div><span>Anything else</span><u><i style="width:77%"></i></u><em>1.03</em></div></div>
+      <p>Points per possession</p>
+    </div></div>
+  </section>
+</div>
+<script src="config.js?v=4"></script><script src="teams.js?v=4"></script><script src="plays.js?v=4"></script><script src="game.js?v=4"></script></body></html>
