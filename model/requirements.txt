@@ -1,0 +1,6 @@
+lightgbm
+numpy
+orjson
+pandas
+py7zr
+scikit-learn
