@@ -1,0 +1,23 @@
+{
+  "rules": {
+    "ball": {
+      "daily": {
+        "$day": {
+          ".read": true,
+          ".indexOn": ["s"],
+          "$id": {
+            ".write": "!data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['n', 's', 'p', 't', 'd', 'at']) && $day === 'd' + newData.child('d').val() && now - 18000000 >= newData.child('d').val() * 86400000 && now - 18600000 < (newData.child('d').val() + 1) * 86400000",
+            "n": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16" },
+            "s": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 500" },
+            "p": { ".validate": "newData.isString() && newData.val().matches(/^[sdx1-4][sdx1-4][sdx1-4][sdx1-4][sdx1-4]$/)" },
+            "t": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 60" },
+            "d": { ".validate": "newData.isNumber()" },
+            "at": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}

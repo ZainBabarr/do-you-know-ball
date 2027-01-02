@@ -1,6 +1,6 @@
 # Do You Know Ball?
 
-A daily basketball IQ game. Every day picks two random NBA teams from any era, like the '03 Lakers and the '16 Warriors. Five plays run from above and freeze, and you have 15 seconds to pick the best option. Three are on offense, one is an inbounds pass and one is on defense. A trained model decides the best play for whoever has the ball, and your score goes on the day's leaderboard. You can also pick any two teams since 1979-80.
+A daily basketball IQ game. Every day picks two random NBA teams from any era, like the '03 Lakers and the '16 Warriors. Five plays run from above and freeze, and you have 15 seconds to pick the best option. One is on defense, and some days one is an inbounds pass. A trained model decides the best play for whoever has the ball, and your score goes on the day's leaderboard. You can also pick any two teams since 1979-80.
 
 ## Run it
 
@@ -24,9 +24,10 @@ A new matchup starts at midnight Eastern Standard Time. The date is the random s
 
 4. `anyteam.py` makes them work for any team. The movement stays real, but the players are swapped by position for another team's starters. Each option is stored with its value for a range of shooters, so the page can work out the best play for any lineup without running the model. With the real 2015-16 players put back in, it matches the model to within 0.006 points on average.
 5. `plays.js` runs in the browser: it picks the day's teams and plays, mirrors some of them, and finds the best play. It also orders the five from easy to hard. A play is hard when a worse option looks better at a glance (a good shooter with space, or an open lane) and second place is close.
-
 6. `special_extract.py`, `special.py` and `special_pick.py` build the inbounds and defense plays in `special/`. Inbounds options use the same passing model. On defense you either help on a drive or stay on your man: the script moves you to each spot and asks the offense model what the best option is worth from there.
 7. "See the play" is drawn by the page: it acts out the best play from the freeze, then a make or a miss. The ending is simulated from the model's odds, not what happened in the real game. Everything before the freeze is real tracking.
+8. `scout.py` goes over every clip the way a coach would. It names the action (pick-and-roll, drive and kick, post-up), works out what the defense gave up for each option, and attaches the real player, game and date. Clips with no recognisable action are dropped, which leaves 658 offense plays, 174 defense plays and 21 inbounds.
+9. The page only uses a play if the model's best option also has a visible basketball reason. It skips answers a fan would laugh at, like passing to a non-shooter, settling for a weak midrange shot, or missing a better shooter with more space.
 
 ## Results
 
@@ -43,6 +44,7 @@ This shows the rankings carry real information. It does not prove the #1 choice 
 
 ## Limits
 
+- The play names and explanations come from rules about positions and movement, not from people watching film. Some will be off.
 - **Defense answers are not proven.** On 7,867 real help decisions, teams did not reliably give up fewer points when they made the pick. The page calls these numbers an estimate. The same test on switching, fighting through or trapping a screen found nothing useful, so those are not in the game.
 - Inbounds answers are weaker than the rest. Passes the model valued higher did lead to more points on 4,331 real inbounds, but its top choice did about as well as the others within the same play.
 - Contests and pump fakes are not possible: the data has no jumps or arms, only where players stand.
@@ -54,6 +56,6 @@ This shows the rankings carry real information. It does not prove the #1 choice 
 
 ## Retrain it
 
-From `model/`: `pip install -r requirements.txt`, put the 2015-16 SportVU `.7z` files in `games/` (from github.com/linouk23/NBA-Player-Movements) and the 2015-16 play-by-play as `pbp.csv` (from github.com/sumitrodatta/nba-alt-awards), and the `Data` folder from github.com/sumitrodatta/bball-reference-datasets as `history/`. Then run `extract.py`, `model.py`, `plays.py`, `plays.py daily`, `anyteam.py`, `special_extract.py`, `special.py` and `special_pick.py` in that order.
+From `model/`: `pip install -r requirements.txt`, put the 2015-16 SportVU `.7z` files in `games/` (from github.com/linouk23/NBA-Player-Movements) and the 2015-16 play-by-play as `pbp.csv` (from github.com/sumitrodatta/nba-alt-awards), and the `Data` folder from github.com/sumitrodatta/bball-reference-datasets as `history/`. Then run `extract.py`, `model.py`, `plays.py`, `plays.py daily`, `anyteam.py`, `special_extract.py`, `special.py`, `special_pick.py` and `scout.py` in that order.
 
 Not affiliated with the NBA. Check the terms of the tracking data before using this commercially.

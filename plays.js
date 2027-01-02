@@ -17,11 +17,21 @@ function valueHelp(play,a,b){
   if(play.slot[0]===4)return null;
   const at=o=>lookUp(THREES,THREES.map((_,j)=>lookUp(RIMS,RIMS.map((_,i)=>o.v[i*5+j]),d[3])),three);
   const rim=`${d[0]} makes ${pc(d[3])}% at the rim`,shot=cold?`${m[0]} doesn't shoot threes`:`${m[0]} makes ${pc(m[2])}% from three`;
-  const opts=play.opts.map(o=>({k:'def',p:o.p,a:o.a,v:at(o),f:[o.a==='help'?rim:shot]})).sort((q,r)=>q.v-r.v);
+  const say=names(a,b),opts=play.opts.map(o=>({k:'def',p:o.p,a:o.a,v:at(o),f:[o.a==='help'?rim:shot]})).sort((q,r)=>q.v-r.v);
   if(opts[1].v-opts[0].v<.05)return null;
-  opts[0].f=opts[0].a==='help'?[rim,shot]:[shot,rim];
+  // only keep answers a coach would agree with: help when the driver is past his man, stay when he isn't or your man can really shoot
+  if(opts[0].a==='help'?!play.beat||three>=.4:play.beat&&three<.36)return null;
+  const spot=say(play.hw[0]).slice(0,-1),note=opts[0].a==='help'?`${spot}, and ${cold||three>=.36?shot:`${m[0]} only makes ${pc(m[2])}% from three`}.`:`${spot}${play.beat?', but don':'. Don'}'t leave ${m[0]}, ${cold?'':`a ${pc(m[2])}% three-point shooter`}.`.replace(', .','.');
+  if(a.some(x=>b.some(y=>x[0]===y[0])&&note.split(x[0]).length>2))return null;   // two players with the same last name
+  for(const o of opts)o.w=o===opts[0]?note:`${o.a==='help'?shot:rim}.`;
   return {...play,opts,pl:[...a,...b].map(s=>[s[0],s[1]]),pct:a.map((s,i)=>i?(s[5]<.05?null:pc(s[2])):pc(s[3]))};
 }
+
+const names=(a,b)=>t=>t.replace(/\{(\d)\}/g,(_,i)=>[...a,...b][i][0]);   // fills player names into a scouting note
+// The quick read: a shot's value from the shooter's percentage alone. Used to throw out answers that would look wrong to a fan.
+const quick=o=>(o.pct||0)/100*o.pts;
+const silly=(b,all,sc)=>b.k!=='drive'&&(b.pct===null||b.pts===3&&b.pct<33||b.mid&&b.pct<44&&sc>=6||all.some(o=>o!==b&&o.k!=='drive'&&!o.x&&o.d>=b.d&&(quick(o)>quick(b)+.05||quick(o)>=quick(b)-.02&&o.d>=b.d+3)))
+  ||b.k==='drive'&&all.some(o=>o.k==='shot'&&o.pts===3&&o.d>=8&&o.pct>=38);
 
 // A shoots against B. Players are [name, initials, 3P%, rim%, midrange%, share of shots that are threes]
 function value(play,A,B){
@@ -29,7 +39,7 @@ function value(play,A,B){
   if(crowded(play))return null;
   if(play.t==='help')return valueHelp(play,a,b);
   if(play.slot[0]===4&&play.opts.some(o=>o.k==='shot'&&o.z==='t'))return null;   // no centers running the point
-  const opts=play.opts.map(o=>{
+  const say=names(a,b),opts=play.opts.map(o=>{
     const s=a[o.p],three=o.z==='t',pct=three?s[2]:o.z==='r'?s[3]:s[4],cold=three&&s[5]<.05;let v,f;
     if(o.k==='drive'){
       const spacing=[1,2,3,4].reduce((n,i)=>n+a[i][2]*Math.min(1,a[i][5]*2.5),0);
@@ -41,9 +51,11 @@ function value(play,A,B){
     }
     if(play.sc<6)f.push(`${Math.max(1,Math.round(play.sc))}s on the shot clock`);
     if(cold)f.push("doesn't shoot threes");
-    return {k:o.k,p:o.p,v,f,pct:cold?null:Math.round(pct*100),x:o.x,d:o.d,pts:three?3:2,rim:pct,lane:o.k==='drive'?parseInt(o.f[0])||0:0};
+    const fact=cold?`${s[0]} doesn't shoot threes.`:`${s[0]} makes ${Math.round(pct*100)}% ${three?'from three':o.z==='r'?'at the rim':'from midrange'}.`;
+    return {k:o.k,p:o.p,v,f,mid:o.z==='m'&&!play.t&&!(o.k==='pass'&&/the rim|cutting/.test(o.w)),w:o.w&&`${say(o.w)} ${o.k==='pass'&&/the rim|cutting/.test(o.w)?`${s[0]} makes ${pc(s[3])}% at the rim.`:fact}`,b:cold&&o.k!=='drive'?fact:o.b&&say(o.b),pct:cold?null:Math.round(pct*100),x:o.x,d:o.d,pts:three?3:2,rim:pct,lane:o.k==='drive'?parseInt(o.f[0])||0:0};
   }).sort((q,r)=>r.v-q.v);
   if(opts[0].x||opts[0].v-opts[1].v<.04||(opts[0].k==='drive'&&play.slot[0]===4))return null;   // skip plays without a clear answer
+  if(!opts[0].w||silly(opts[0],opts,play.sc))return null;   // and answers you couldn't explain to someone watching
   return {...play,opts,pl:[...a,...b].map(s=>[s[0],s[1]])};
 }
 const flip=p=>({...p,F:p.F.map(r=>r.map((v,i)=>i<22&&i%2===0?500-v:v))});   // mirror image, left to right
@@ -55,17 +67,18 @@ const trap=p=>{if(p.t==='help')return p.opts[0].v-p.opts[1].v;const b=p.opts[0],
 const LEVELS=[.04,.2,.36,.62,1];   // where each of the five plays sits between the easiest and the hardest
 
 // Five plays between two lineups, getting harder: one team gets three, the other two.
-// One is an inbounds play and one is on defense, somewhere in the middle three.
+// One of the middle three is on defense, and some days another is an inbounds play.
 function pickFive(plays,five,rnd,loose){
-  const first=rnd()<.5?0:1,got=[],kinds=[undefined,...mix(['in','help',undefined],rnd),undefined],answer=rnd()<.5?'help':'home';   // half the time helping is right
+  const first=rnd()<.5?0:1,got=[],kinds=[undefined,...mix([rnd()<.5?'in':undefined,'help',undefined],rnd),undefined],answer=rnd()<.5?'help':'home';   // half the time helping is right
   const side=[0,1].map(s=>plays.map(p=>value(p,five[s],five[1-s])).filter(Boolean).map(p=>({...p,hard:trap(p)})).sort((a,b)=>a.hard-b.hard||(a.id<b.id?-1:1)));
   for(const [i,level] of LEVELS.entries()){
-    const s=(first+i)%2,seen=k=>got.filter(g=>g.opts[0].k===k).length,min=kinds[i]?-9:Math.max(-9,...got.filter(g=>!g.t).map(g=>g.hard));
+    const s=(first+i)%2;if(kinds[i]==='in'&&!side[s].some(p=>p.t==='in'))kinds[i]=undefined;
+    const seen=k=>got.filter(g=>g.opts[0].k===k).length,same=p=>got.filter(g=>g.n===p.n).length,min=kinds[i]?-9:Math.max(-9,...got.filter(g=>!g.t).map(g=>g.hard));
     const list=side[s].filter(p=>p.t===kinds[i]&&(p.t!=='help'||loose||p.opts[0].a===answer)&&!got.some(g=>g.id===p.id)),at=Math.round(level*(list.length-1));
     // the closest few to the right difficulty, taking the kind of play we've had least
-    const near=list.map((p,n)=>[p,Math.abs(n-at)]).sort((a,b)=>(a[0].hard<min)-(b[0].hard<min)||a[1]-b[1]).slice(0,i===0||i===4?2:4).map(x=>x[0]);
+    const near=list.map((p,n)=>[p,Math.abs(n-at)]).sort((a,b)=>(a[0].hard<min)-(b[0].hard<min)||a[1]-b[1]).slice(0,i===0||i===4?3:5).map(x=>x[0]);
     if(!near.length)return null;
-    const p=mix(near,rnd).sort((a,b)=>seen(a.opts[0].k)-seen(b.opts[0].k))[0];
+    const p=mix(near,rnd).sort((a,b)=>same(a)-same(b)||seen(a.opts[0].k)-seen(b.opts[0].k))[0];
     got.push({...(rnd()<.5?flip(p):p),side:s});
   }
   return got;
@@ -74,7 +87,7 @@ const parseTeam=c=>[String(+c.slice(3)>=80?1900+ +c.slice(3):2000+ +c.slice(3)),
 // day n: two random teams (never the same franchise nickname) and which files its plays come from
 function dayPlan(n,pool,names){
   const rnd=random(n*7919+17),a=pool[rnd()*pool.length|0];let b;do b=pool[rnd()*pool.length|0];while(names(a)===names(b));
-  const order=mix(Array.from({length:BANK},(_,i)=>i+1),random(Math.floor(n/BANK)+1)),k=n%BANK,more=mix(Array.from({length:SPECIAL},(_,i)=>i+1),random(Math.floor(n/SPECIAL)+99)),m=n%SPECIAL;
+  const order=mix(Array.from({length:BANK},(_,i)=>i+1),random(Math.floor(n/BANK)+1)),k=n*2%BANK,more=mix(Array.from({length:SPECIAL},(_,i)=>i+1),random(Math.floor(n/SPECIAL)+99)),m=n%SPECIAL;
   return {sides:[parseTeam(a),parseTeam(b)],files:[...order.slice(k),...order.slice(0,k)],more:[...more.slice(m),...more.slice(0,m)],rnd};
 }
 if(typeof module!=='undefined')module.exports={SPECIAL,looks,value,pickFive,dayPlan,random,BANK};

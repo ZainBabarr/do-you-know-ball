@@ -14,7 +14,7 @@ const dateOf=d=>new Date(d*864e5).toLocaleDateString('en-US',{month:'long',day:'
 const untilNext=()=>{const m=Math.ceil(((dayNow()+1)*864e5+18e6-Date.now())/6e4);return `${m/60|0}h ${m%60}m`};
 let today=dayNow(), daily=null, rosters=null;   // daily: {teams, five, plays}
 // the saved round: picks so far, one letter each (s shoot, d drive, 1-4 pass, x too slow), seconds used, and when the current play froze
-const saved=()=>{const s=store.get('round',null);return s&&s.d===today?s:{d:today,p:'',t:0,posted:false}};
+const saved=()=>{const s=store.get('round2',null);return s&&s.d===today?s:{d:today,p:'',t:0,posted:false}};
 
 /* ---------- teams ---------- */
 const season=y=>`${y-1}-${String(y).slice(2)}`;
@@ -30,7 +30,7 @@ async function deal(sides,files,more,rnd){
   rosters=rosters||await load('rosters.json');
   const five=sides.map(([y,t])=>rosters[y][t][1]);let plays=[],got=null;
   for(let i=0;i<SPECIAL&&!got;i++){
-    const [a,b]=await Promise.all([load(`bank/${files[i]}.json`),load(`special/${more[i]}.json`)]);plays=plays.concat(a,b);
+    const got3=await Promise.all([load(`bank/${files[i*2]}.json`),load(`bank/${files[i*2+1]}.json`),load(`special/${more[i]}.json`)]);plays=plays.concat(...got3);
     got=pickFive(plays,five,rnd)||(i>1?pickFive(plays,five,rnd,true):null);
   }
   if(!got)throw 0;
@@ -127,12 +127,12 @@ function watch(){
   setup(game.plays[turn],game.teams);hud();
   const a=mode==='daily'&&saved().ask;
   if(a&&a.turn===turn)return ask(a.at);   // the play already froze once: no second look
-  panel.innerHTML=where()+`<h2>${play.t==='help'?`You're on defense`:esc(game.teams[play.side].name)+(play.t==='in'?' inbounds':' ball')}</h2>`;
+  panel.innerHTML=where()+`<h2>${play.t==='help'?`You're on defense`:esc(play.n)}</h2><p class="lead">${play.t==='help'?'':esc(game.teams[play.side].name)+(play.t==='in'?' inbound it.':' have the ball.')}</p>`;
   draw(0);timer=setTimeout(()=>run(0,play.fz,()=>ask()),turn?350:900);
 }
 function ask(since){
   if(demo)return;draw(play.fz);tick(play.fz);
-  if(mode==='daily'&&!since)store.set('round',{...saved(),ask:{turn,at:Date.now()}});
+  if(mode==='daily'&&!since)store.set('round2',{...saved(),ask:{turn,at:Date.now()}});
   const me=play.t==='help'?play.you:0;
   el('circle',{r:2.25,class:'ring'},dots[me]);tag(me);if(me){tag(0);dots[me].querySelector('.ring').style.cssText='stroke:#fff;stroke-width:.6'}
   for(let i=1;i<5;i++){
@@ -159,16 +159,17 @@ function choose(mine){
   clearInterval(timer);cancelAnimationFrame(raf);
   const p=play,top=p.opts[0],g=grade(p,mine),same=mine===top;
   picks+=code(mine);secs+=used();
-  if(mode==='daily')store.set('round',{d:today,p:picks,t:Math.round(secs*10)/10,posted:false});
+  if(mode==='daily')store.set('round2',{d:today,p:picks,t:Math.round(secs*10)/10,posted:false});
   clearTags();dots.forEach(d=>{['class','tabindex','role','aria-label'].forEach(a=>d.removeAttribute(a));d.onclick=d.onkeydown=null});
   for(let i=0;i<5;i++)tag(i,top.k==='pass'&&top.p===i?'#8dffbd':'');if(p.t==='help')tag(p.you);
   if(mine&&!same)arrow(mine,'#ffffffe0',.35);arrow(top,'#1fae62',.6);
   const verdict=!mine?"Time's up":same?'Best play':g===100?'Just as good':g>=70?'Close':g>=40?'There was better':'Not that one';
-  const bar=(c,t,o)=>`<div class="${c}"><span>${t}</span><b>${esc(label(p,o))}</b><em>${o?o.v.toFixed(2):''}</em>${o?`<p>${esc(o.f.filter(t=>o!==top||!t.startsWith("doesn't")).join(', '))}</p>`:''}</div>`;
+  const bar=(c,t,o)=>`<div class="${c}"><span>${t}</span><b>${esc(label(p,o))}</b><em>${o?o.v.toFixed(2):''}</em>${o?`<p>${esc(o===top||g===100&&o.w?o.w:o.b||o.w||o.f.join(', '))}</p>`:''}</div>`;
   const max=Math.max(...p.opts.map(o=>o.v));
   panel.innerHTML=where()+`<div class="grade"><strong style="color:${color(g)}">${g}</strong><h2>${verdict}</h2></div>
   <div class="bars">${same?bar('best','Best play, your pick',top):bar('best','Best play',top)+bar('','Your pick',mine)}</div>
   <div class="two"><button class="alt" id="real"><i></i><span>See the play</span></button><button class="go" id="next">${turn+1<PER_DAY?'Next play':'See results'}</button></div>
+  <p class="src">Real play: ${esc(p.src)}</p>
   <div class="more"><h3>${p.t==='help'?'Points allowed (estimate, lower is better)':'Expected points'}</h3><ol class="opts">${p.opts.map(o=>`<li class="${o===top?'top':''}"><span>${esc(label(p,o))}</span><u><i style="width:${Math.max(4,(o.v-.4)/(max-.4)*100)}%"></i></u><em>${o.v.toFixed(2)}</em></li>`).join('')}</ol></div>`;
   $('#next').onclick=()=>{cancelAnimationFrame(raf);turn++;turn<PER_DAY?watch():results()};$('#real').onclick=rest;
 }
@@ -294,7 +295,7 @@ function form(s){
     store.set('name',n);b.disabled=true;b.textContent='Posting…';err.hidden=true;
     try{
       const r=await fetch(`${url(s.d)}/${myId()}.json`,{method:'PUT',body:JSON.stringify({n,s:total(daily.plays,s.p),p:s.p,t:Math.min(60,s.t),d:s.d,at:{'.sv':'timestamp'}})});
-      if(!r.ok)throw 0;store.set('round',{...s,posted:true});box.remove();await showBoard();$('#leaderboard').scrollIntoView();
+      if(!r.ok)throw 0;store.set('round2',{...s,posted:true});box.remove();await showBoard();$('#leaderboard').scrollIntoView();
     }catch{b.disabled=false;b.textContent='Post';err.hidden=false;err.textContent=dayNow()!==s.d?"That day's leaderboard has closed.":"Couldn't post your score. Try again in a minute."}
   };
 }
